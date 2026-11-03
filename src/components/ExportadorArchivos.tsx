@@ -22,6 +22,10 @@ export function ExportadorArchivos({ casos }: ExportadorArchivosProps) {
     window.open(`/api/clinical?qty=${casos.length}&format=csv`, '_blank')
   }
 
+  const handleDescargarFHIR = () => {
+    window.open(`/api/clinical?qty=${casos.length}&format=fhir`, '_blank')
+  }
+
   const handleCopiarJSON = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(casos, null, 2))
@@ -56,6 +60,14 @@ export function ExportadorArchivos({ casos }: ExportadorArchivosProps) {
         className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded shadow-sm transition flex items-center space-x-1"
       >
         <span>📊 Exportar CSV</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={handleDescargarFHIR}
+        className="px-3 py-1.5 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-[#004B87] font-semibold rounded shadow-sm transition flex items-center space-x-1"
+      >
+        <span>🔥 HL7 FHIR (CL-Core)</span>
       </button>
     </div>
   )

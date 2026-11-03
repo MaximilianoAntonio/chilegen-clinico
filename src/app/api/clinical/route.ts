@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { generarLoteCasosClinicos, ARQUETIPOS_CLINICOS } from '@/core/clinical/generador'
+import { generarBundleFHIR } from '@/core/clinical/fhir'
 import type { CasoClinicoChileno } from '@/core/clinical/tipos'
 
 function convertirACSV(casos: CasoClinicoChileno[]): string {
@@ -71,6 +72,23 @@ export async function GET(request: Request) {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': `attachment; filename="casos_clinicos_chilegen_${Date.now()}.csv"`,
+      },
+    })
+  }
+
+  if (format === 'fhir') {
+    const fhirBundles = casos.map((c) => generarBundleFHIR(c))
+    const payload = casos.length === 1 ? fhirBundles[0] : {
+      resourceType: 'Bundle',
+      type: 'batch-response',
+      entry: fhirBundles.flatMap((b) => b.entry),
+    }
+
+    return new NextResponse(JSON.stringify(payload, null, 2), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/fhir+json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="casos_fhir_minsal_${Date.now()}.json"`,
       },
     })
   }
