@@ -1,4 +1,4 @@
-# ChileGen Clínico 🇨🇱 🏥
+# ChileGen Clínico
 
 > **Fork Clínico de ChileGen (`0xSS3K/Chile-gen-app`)** para la generación de casos clínicos sintéticos, identidades con validación Módulo 11 (RUN chileno), codificación MINSAL (CIE-10, CUDYR, IAAS) y expedientes de traslado de red (Portal Mi SSVQ / GESCAS / UGCC Ley 19.650).
 

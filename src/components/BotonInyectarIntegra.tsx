@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import type { CasoClinicoChileno } from '@/core/clinical/tipos'
+import { IconoFlechaDerecha, IconoCheck } from './Iconos'
 
 interface BotonInyectarIntegraProps {
   caso: CasoClinicoChileno
@@ -50,27 +51,22 @@ export function BotonInyectarIntegra({ caso }: BotonInyectarIntegraProps) {
   }
 
   return (
-    <div className="tarjeta-clinica p-4 bg-gradient-to-r from-blue-50/70 to-slate-50 border border-blue-200">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center space-x-3">
-          <span className="w-8 h-8 rounded bg-[#004B87] text-white flex items-center justify-center font-bold text-sm shadow-sm">
-            ➔
-          </span>
-          <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-              Validación en Plataforma Web
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Inyecta este caso clínico directamente en el backend de GESCA Integra ({targetUrl})
-            </p>
-          </div>
+    <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-6 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-base font-semibold text-white font-sans">
+            Validación en Plataforma Hospitalaria
+          </h3>
+          <p className="text-xs text-neutral-500 font-sans mt-0.5">
+            Inyecta este caso clínico en el backend de GESCA Integra ({targetUrl})
+          </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMostrarConfig(!mostrarConfig)}
-            className="text-xs text-slate-500 hover:text-slate-800 underline px-2 py-1"
+            className="text-xs text-neutral-400 hover:text-white underline font-sans"
           >
             {mostrarConfig ? 'Ocultar URL' : 'Configurar URL'}
           </button>
@@ -78,13 +74,14 @@ export function BotonInyectarIntegra({ caso }: BotonInyectarIntegraProps) {
             type="button"
             onClick={handleInyectar}
             disabled={inyectando}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded shadow-sm transition disabled:opacity-50 flex items-center space-x-1.5"
+            className="py-2.5 px-4 bg-neutral-800 border border-neutral-700 rounded-lg hover:bg-neutral-700 hover:border-neutral-600 transition-all duration-200 flex items-center justify-center gap-2 font-sans text-sm font-medium text-white disabled:opacity-50"
           >
             {inyectando ? (
-              <span>Inyectando en Integra...</span>
+              <span>Inyectando paciente...</span>
             ) : (
               <>
-                <span>🚀 Inyectar a GESCA Integra</span>
+                <span>Inyectar a GESCA Integra</span>
+                <IconoFlechaDerecha className="w-4 h-4 text-neutral-400" />
               </>
             )}
           </button>
@@ -92,13 +89,13 @@ export function BotonInyectarIntegra({ caso }: BotonInyectarIntegraProps) {
       </div>
 
       {mostrarConfig && (
-        <div className="mt-3 pt-3 border-t border-blue-100 flex items-center space-x-2 text-xs">
-          <span className="font-semibold text-slate-700">URL Destino:</span>
+        <div className="mt-4 pt-4 border-t border-neutral-800 flex items-center gap-3 text-xs font-sans">
+          <span className="text-neutral-400">URL Endpoint:</span>
           <input
             type="text"
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
-            className="flex-1 px-2 py-1 border border-slate-300 rounded bg-white text-slate-800 font-mono text-[11px]"
+            className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 rounded-lg text-white font-mono text-xs focus:outline-none focus:border-neutral-700"
             placeholder="http://localhost:8080"
           />
         </div>
@@ -106,21 +103,24 @@ export function BotonInyectarIntegra({ caso }: BotonInyectarIntegraProps) {
 
       {resultado && (
         <div
-          className={`mt-3 p-3 rounded text-xs flex items-center justify-between ${
+          className={`mt-4 p-3 rounded-lg text-xs font-sans flex items-center justify-between border ${
             resultado.ok
-              ? 'bg-emerald-100/80 text-emerald-900 border border-emerald-300'
-              : 'bg-red-100/80 text-red-900 border border-red-300'
+              ? 'bg-neutral-950 text-neutral-200 border-neutral-700'
+              : 'bg-neutral-950 text-neutral-400 border-neutral-800'
           }`}
         >
-          <span>{resultado.mensaje}</span>
+          <div className="flex items-center gap-2">
+            {resultado.ok && <IconoCheck className="w-4 h-4 text-emerald-400" />}
+            <span>{resultado.mensaje}</span>
+          </div>
           {resultado.ok && (
             <a
               href="http://localhost:5173"
               target="_blank"
               rel="noreferrer"
-              className="text-xs font-bold underline ml-3 text-emerald-800 hover:text-emerald-950"
+              className="text-xs font-medium underline text-white hover:text-neutral-300 ml-4 font-mono"
             >
-              Ver en GESCA Integra ➔
+              Ver en GESCA Integra
             </a>
           )}
         </div>
@@ -128,4 +128,3 @@ export function BotonInyectarIntegra({ caso }: BotonInyectarIntegraProps) {
     </div>
   )
 }
-
