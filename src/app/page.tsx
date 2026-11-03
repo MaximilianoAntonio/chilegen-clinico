@@ -12,10 +12,10 @@ import type { CasoClinicoChileno, ParametrosGeneracion } from '@/core/clinical/t
 
 export default function HomePage() {
   const [parametros, setParametros] = useState<ParametrosGeneracion>({
-    arquetipoId: 'geriatrico-sociosanitario', // Caso canónico Hugo Estay #15721
+    arquetipoId: '', // Aleatorio Ponderado Red SSVQ
     prevision: 'todas',
   })
-  const [edadSlider, setEdadSlider] = useState<number>(74)
+  const [edadSlider, setEdadSlider] = useState<number>(64)
   const [loteCantidad, setLoteCantidad] = useState<number>(10)
 
   const [casos, setCasos] = useState<CasoClinicoChileno[]>([])
@@ -24,19 +24,20 @@ export default function HomePage() {
 
   // Generar caso inicial al montar
   useEffect(() => {
-    const inicial = generarCasoClinico({
-      arquetipoId: 'geriatrico-sociosanitario',
-      edadMin: 74,
-      edadMax: 74,
-    })
+    const inicial = generarCasoClinico()
     setCasos([inicial])
     setCasoSeleccionadoIdx(0)
+    setEdadSlider(inicial.edad)
   }, [])
 
   const handleGenerar = (overrideParams?: ParametrosGeneracion) => {
     setCargando(true)
     setTimeout(() => {
-      const p = overrideParams || { ...parametros, edadMin: edadSlider, edadMax: edadSlider }
+      const p = overrideParams || {
+        ...parametros,
+        edadMin: parametros.arquetipoId === 'canonico-hugo-estay' ? 62 : edadSlider,
+        edadMax: parametros.arquetipoId === 'canonico-hugo-estay' ? 62 : edadSlider,
+      }
       const nuevo = generarCasoClinico(p)
       setCasos((prev) => [nuevo, ...prev.slice(0, 9)])
       setCasoSeleccionadoIdx(0)
@@ -67,22 +68,31 @@ export default function HomePage() {
             Arquetipos:
           </span>
           {[
-            { id: 'geriatrico-sociosanitario', label: 'Hugo Estay #15721', edad: 74 },
+            { id: '', label: 'Aleatorio Red SSVQ', edad: 60 },
+            { id: 'geriatrico-sociosanitario', label: 'Sociosanitario Red', edad: 74 },
             { id: 'critico-shock', label: 'Shock Séptico C1', edad: 62 },
             { id: 'critico-iam', label: 'IAM Coronario C2', edad: 58 },
             { id: 'pediatrico-respiratorio', label: 'VRS Pediátrico', edad: 2 },
+            { id: 'adulto-quirurgico', label: 'Cirugía de Urgencia', edad: 36 },
             { id: 'obstetrico-urgencia', label: 'Preeclampsia C2', edad: 31 },
+            { id: 'trauma-urgencia', label: 'Traumatología C2', edad: 42 },
+            { id: 'paliativo-alivio-dolor', label: 'Paliativo HGPT', edad: 78 },
             { id: 'rescate-ugcc', label: 'Rescate UGCC', edad: 66 },
+            { id: 'canonico-hugo-estay', label: 'Canónico Hugo #15721', edad: 62 },
           ].map((item) => {
-            const activo = parametros.arquetipoId === item.id
+            const activo = (parametros.arquetipoId || '') === item.id
             return (
               <button
-                key={item.id}
+                key={item.label}
                 type="button"
                 onClick={() => {
-                  setParametros({ ...parametros, arquetipoId: item.id })
+                  setParametros({ ...parametros, arquetipoId: item.id || undefined })
                   setEdadSlider(item.edad)
-                  handleGenerar({ arquetipoId: item.id, edadMin: item.edad, edadMax: item.edad })
+                  handleGenerar({
+                    arquetipoId: item.id || undefined,
+                    edadMin: item.edad,
+                    edadMax: item.edad,
+                  })
                 }}
                 className={`py-1.5 px-3 rounded-lg border transition-all whitespace-nowrap font-medium ${
                   activo
@@ -134,32 +144,43 @@ export default function HomePage() {
                     : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-neutral-300'
                 }`}
               >
-                {c.run} · {c.primerNombre}
+                {c.run} · {c.primerNombre} ({c.arquetipoNombre.split(' ')[0]})
               </button>
             ))}
           </div>
         )}
 
-        {/* Ficha Activa e Inyector */}
+        {/* Visor del Caso Activo */}
         {casoActivo && (
-          <div className="space-y-4 mb-6">
-            <BotonInyectarIntegra caso={casoActivo} />
+          <div className="mb-6">
             <VisorCasoClinico caso={casoActivo} />
           </div>
         )}
 
-        {/* Herramientas para Desarrolladores y Descargas */}
-        <ExportadorArchivos
-          casos={casos}
-          loteCantidad={loteCantidad}
-          onChangeLoteCantidad={setLoteCantidad}
-          onGenerarLote={handleLoteMasivo}
-        />
+        {/* Barra de Acciones: Inyectar a GESCA Integra & Exportar */}
+        {casoActivo && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-lg bg-neutral-900 border border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-semibold text-white font-sans">
+                  Integración Directa con GESCA Integra (:8080)
+                </h3>
+                <p className="text-xs text-neutral-400 font-sans mt-0.5">
+                  Envía este caso clínico sintético a la cola de espera de camas del backend de GESCA Integra.
+                </p>
+              </div>
+              <BotonInyectarIntegra caso={casoActivo} />
+            </div>
 
-        {/* Footer ChileGen */}
-        <footer className="text-center text-xs text-neutral-600 mt-12 py-4 font-sans">
-          ChileGen Clínico · Generador de Identidades y Casos Médicos para el Sistema de Salud Chileno
-        </footer>
+            {/* Exportador JSON / CSV / HL7 FHIR */}
+            <ExportadorArchivos
+              casos={casos}
+              onGenerarLote={handleLoteMasivo}
+              loteCantidad={loteCantidad}
+              onChangeLoteCantidad={setLoteCantidad}
+            />
+          </div>
+        )}
       </div>
     </main>
   )

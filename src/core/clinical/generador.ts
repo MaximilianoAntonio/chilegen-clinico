@@ -16,21 +16,33 @@ const GRUPOS_SANGUINEOS = ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-'] as const
 export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClinicoChileno {
   // 1. Selección y resolución del arquetipo asistencial
   const arquetipo = obtenerArquetipo(params.arquetipoId)
+  const esCanonicoHugo = arquetipo.id === 'canonico-hugo-estay'
 
-  // 2. Sexo coherente con el arquetipo (ej. obstétrico siempre 'F')
-  const sexo = params.sexo ?? arquetipo.sexoPermitido ?? (Math.random() > 0.5 ? 'M' : 'F')
+  // 2. Sexo coherente con el arquetipo (ej. obstétrico siempre 'F', canónico Hugo siempre 'M')
+  const sexo = esCanonicoHugo
+    ? 'M'
+    : params.sexo ?? arquetipo.sexoPermitido ?? (Math.random() > 0.5 ? 'M' : 'F')
 
   // 3. Edad coherente dentro del rango biológico del arquetipo
   const edadMin = params.edadMin ?? arquetipo.edadMin
   const edadMax = params.edadMax ?? arquetipo.edadMax
-  const edad = Math.floor(Math.random() * (edadMax - edadMin + 1)) + edadMin
+  const edad = esCanonicoHugo
+    ? 62
+    : Math.floor(Math.random() * (edadMax - edadMin + 1)) + edadMin
 
   // 4. Identidad ChileGen con algoritmo Módulo 11 oficial
   const identidadRUN = generarRUNAleatorio(arquetipo.tipoRangoRUN)
   const identidadNombre = generarNombreChileno(sexo)
   const direccion = generarDireccionChilena(params.comuna)
   const esVulnerable = arquetipo.esSociosanitario || edad > 75
-  const prevision = generarPrevisionChilena(params.prevision, esVulnerable)
+  const prevision = esCanonicoHugo ? 'Fonasa B' : generarPrevisionChilena(params.prevision, esVulnerable)
+
+  const runFinal = esCanonicoHugo ? '11.452.889-4' : identidadRUN.rutFormateado
+  const runLimpioFinal = esCanonicoHugo ? '114528894' : identidadRUN.rutLimpio
+  const nombreFinal = esCanonicoHugo ? 'Hugo Estay Poblete' : identidadNombre.nombreCompleto
+  const primerNombreFinal = esCanonicoHugo ? 'Hugo' : identidadNombre.primerNombre
+  const apellidoPaternoFinal = esCanonicoHugo ? 'Estay' : identidadNombre.apellidoPaterno
+  const apellidoMaternoFinal = esCanonicoHugo ? 'Poblete' : identidadNombre.apellidoMaterno
 
   // 5. Fecha de nacimiento coherente
   const ahora = new Date()
@@ -49,10 +61,18 @@ export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClini
   const incluirDossier = params.incluirDossierRed ?? arquetipo.requiereTrasladoRed
   const trasladoRed = incluirDossier
     ? generarDossierGESCAS(
-        identidadNombre.nombreCompleto,
+        {
+          nombreCompleto: nombreFinal,
+          primerNombre: primerNombreFinal,
+          apellidoPaterno: apellidoPaternoFinal,
+          sexo,
+          edad,
+          run: runFinal,
+        },
         arquetipo,
         evaluacionCUDYR.categoria,
         arquetipo.patogenoIaas,
+        esCanonicoHugo,
       )
     : undefined
 
@@ -61,12 +81,12 @@ export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClini
 
   return {
     id: casoId,
-    run: identidadRUN.rutFormateado,
-    runLimpio: identidadRUN.rutLimpio,
-    nombreCompleto: identidadNombre.nombreCompleto,
-    primerNombre: identidadNombre.primerNombre,
-    apellidoPaterno: identidadNombre.apellidoPaterno,
-    apellidoMaterno: identidadNombre.apellidoMaterno,
+    run: runFinal,
+    runLimpio: runLimpioFinal,
+    nombreCompleto: nombreFinal,
+    primerNombre: primerNombreFinal,
+    apellidoPaterno: apellidoPaternoFinal,
+    apellidoMaterno: apellidoMaternoFinal,
     sexo,
     edad,
     fechaNacimiento,
@@ -111,4 +131,3 @@ export function generarLoteCasosClinicos(params: ParametrosGeneracion = {}): Cas
 }
 
 export { ARQUETIPOS_CLINICOS }
-
