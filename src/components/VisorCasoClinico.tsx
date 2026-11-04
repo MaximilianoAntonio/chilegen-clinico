@@ -12,7 +12,6 @@ import {
   IconoHospital,
   IconoEscudoAlerta,
   IconoDocumento,
-  IconoFlechaDerecha,
   IconoCheck,
 } from './Iconos'
 
@@ -22,6 +21,8 @@ interface VisorCasoClinicoProps {
 
 export function VisorCasoClinico({ caso }: VisorCasoClinicoProps) {
   const red = caso.trasladoRed
+  const sv = caso.signosVitales
+  const farmacos = caso.farmacosActivos || []
 
   return (
     <div className="space-y-4">
@@ -30,11 +31,18 @@ export function VisorCasoClinico({ caso }: VisorCasoClinicoProps) {
         <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
           <h2 className="text-xl font-semibold text-white font-sans flex items-center gap-2">
             <IconoUsuario className="w-5 h-5 text-neutral-400" />
-            Datos Básicos
+            Datos Básicos y Filiación
           </h2>
-          <span className="text-xs px-2.5 py-1 rounded bg-neutral-800 text-neutral-300 font-mono border border-neutral-700">
-            {caso.sexo === 'M' ? 'Masculino' : 'Femenino'}
-          </span>
+          <div className="flex items-center gap-2">
+            {caso.esBeneficiarioPrais && (
+              <span className="text-xs px-2.5 py-1 rounded bg-amber-950/60 text-amber-300 font-sans border border-amber-800">
+                PRAIS Ley 19.992
+              </span>
+            )}
+            <span className="text-xs px-2.5 py-1 rounded bg-neutral-800 text-neutral-300 font-mono border border-neutral-700">
+              {caso.sexo === 'M' ? 'Masculino' : 'Femenino'}
+            </span>
+          </div>
         </div>
 
         <div className="divide-y divide-neutral-800">
@@ -44,12 +52,21 @@ export function VisorCasoClinico({ caso }: VisorCasoClinicoProps) {
             value={caso.nombreCompleto}
             fieldKey="nombre"
           />
+          {caso.nombreSocial && (
+            <FilaDato
+              icon={IconoUsuario}
+              label="Nombre Social (Ley 21.120)"
+              value={caso.nombreSocial}
+              fieldKey="nombreSocial"
+              badge="Identidad de Género"
+            />
+          )}
           <FilaDato
             icon={IconoIdCard}
-            label="RUT"
+            label={caso.tipoIdentificador === 'RUN' ? 'RUN / RUT' : `Identificador Provisorio (${caso.tipoIdentificador})`}
             value={caso.run}
             fieldKey="run"
-            badge="Módulo 11 Válido"
+            badge={caso.tipoIdentificador === 'RUN' ? 'Módulo 11 Válido' : 'MINSAL Circular A15'}
           />
           <FilaDato
             icon={IconoCalendario}
@@ -83,10 +100,10 @@ export function VisorCasoClinico({ caso }: VisorCasoClinicoProps) {
         <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
           <h2 className="text-xl font-semibold text-white font-sans flex items-center gap-2">
             <IconoActividad className="w-5 h-5 text-neutral-400" />
-            Datos de Salud y Clínicos
+            Perfil Clínico y Asistencial
           </h2>
           <span className="text-xs px-2.5 py-1 rounded bg-neutral-800 text-neutral-300 font-mono border border-neutral-700">
-            {caso.canal.toUpperCase()}
+            CANAL {caso.canal.toUpperCase()}
           </span>
         </div>
 
@@ -96,6 +113,7 @@ export function VisorCasoClinico({ caso }: VisorCasoClinicoProps) {
             label="Previsión de Salud"
             value={caso.prevision}
             fieldKey="prevision"
+            badge={caso.esBeneficiarioPrais ? 'Gratuidad Universal PRAIS' : undefined}
           />
           <FilaDato
             icon={IconoActividad}
@@ -150,7 +168,142 @@ export function VisorCasoClinico({ caso }: VisorCasoClinicoProps) {
         </div>
       </div>
 
-      {/* ── 3. Expediente de Traslado Red SSVQ · GESCAS (si aplica) ── */}
+      {/* ── 3. Signos Vitales y Fisiopatología (LOINC) ── */}
+      {sv && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden shadow-lg">
+          <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-white font-sans flex items-center gap-2">
+              <IconoActividad className="w-5 h-5 text-neutral-400" />
+              Signos Vitales y Fisiopatología Cuantitativa
+            </h2>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-800 text-neutral-400 border border-neutral-700">
+              Estándar LOINC / CL-Core
+            </span>
+          </div>
+
+          <div className="p-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* Presión Arterial */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Presión Arterial</span>
+                <span className="text-lg font-mono font-bold text-white block">
+                  {sv.presionArterialSistolica}/{sv.presionArterialDiastolica}
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">
+                  PAM: {sv.presionArterialMedia} mmHg
+                </span>
+              </div>
+
+              {/* Frecuencia Cardíaca */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Frec. Cardíaca</span>
+                <span className="text-lg font-mono font-bold text-white block">
+                  {sv.frecuenciaCardiaca} <span className="text-xs text-neutral-400 font-sans">lpm</span>
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">LOINC 8867-4</span>
+              </div>
+
+              {/* Frecuencia Respiratoria */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Frec. Respiratoria</span>
+                <span className="text-lg font-mono font-bold text-white block">
+                  {sv.frecuenciaRespiratoria} <span className="text-xs text-neutral-400 font-sans">rpm</span>
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">LOINC 9279-1</span>
+              </div>
+
+              {/* Saturación O2 */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Sat. Oxígeno (SpO2)</span>
+                <span className="text-lg font-mono font-bold text-white block">
+                  {sv.saturacionOxigeno}%
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">FiO2: {sv.fio2Porcentaje}%</span>
+              </div>
+
+              {/* Temperatura */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Temperatura</span>
+                <span className="text-lg font-mono font-bold text-white block">
+                  {sv.temperaturaAxilar} °C
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">Axilar</span>
+              </div>
+
+              {/* Escala Glasgow */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Glasgow (GCS)</span>
+                <span className="text-lg font-mono font-bold text-white block">
+                  {sv.escalaGlasgow}/15
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">LOINC 9269-2</span>
+              </div>
+
+              {/* Dolor EVA */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Dolor (EVA)</span>
+                <span className="text-lg font-mono font-bold text-white block">
+                  {sv.escalaDolorEva}/10
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">Escala Visual Análoga</span>
+              </div>
+
+              {/* Vía Aérea / Ventilación */}
+              <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-800">
+                <span className="text-[11px] text-neutral-500 uppercase block font-sans">Soporte Aéreo</span>
+                <span className="text-sm font-semibold text-white block truncate mt-0.5">
+                  {sv.ventilacionMecanica ? 'VMI Conectado' : sv.fio2Porcentaje > 21 ? 'CNAF / Oxígeno' : 'Aire Ambiente'}
+                </span>
+                <span className="text-[10px] text-neutral-400 font-mono">
+                  {sv.ventilacionMecanica ? 'Invasivo' : 'Espontáneo'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 4. Esquema Farmacológico e Infusiones Activas ── */}
+      {farmacos.length > 0 && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden shadow-lg">
+          <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-white font-sans flex items-center gap-2">
+              <IconoEstetoscopio className="w-5 h-5 text-neutral-400" />
+              Terapia Farmacológica e Infusiones en Curso ({farmacos.length})
+            </h2>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-800 text-neutral-400 border border-neutral-700">
+              Tratamiento Activo
+            </span>
+          </div>
+
+          <div className="p-6 space-y-2.5">
+            {farmacos.map((f, idx) => (
+              <div
+                key={idx}
+                className="p-3.5 rounded-lg bg-neutral-950 border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <strong className="text-sm text-white font-sans">{f.nombre}</strong>
+                    <span className="text-xs px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 font-mono border border-neutral-700">
+                      {f.dosis}
+                    </span>
+                    <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-neutral-900 text-neutral-400 font-mono border border-neutral-800">
+                      Vía {f.via}
+                    </span>
+                  </div>
+                  <p className="text-xs text-neutral-400 font-sans">{f.indicacion}</p>
+                </div>
+                <div className="text-xs text-neutral-500 font-mono whitespace-nowrap">
+                  {f.frecuencia}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── 5. Expediente de Traslado Red SSVQ · GESCAS (si aplica) ── */}
       {red && (
         <div className="bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden shadow-lg">
           <div className="p-6 border-b border-neutral-800 flex items-center justify-between">

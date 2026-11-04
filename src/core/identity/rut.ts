@@ -19,7 +19,7 @@ export function calcularDV(rutSinDV: number): string {
   return String(dv)
 }
 
-/** Formatea un número como RUN chileno oficial con puntos y guión (ej: 14.285.714-3). */
+/** Formatea un número como RUN chileno oficial con puntos y guion (ej: 14.285.714-3). */
 export function formatearRUN(rutNum: number, dv: string, conPuntos = true): string {
   const s = String(rutNum)
   if (!conPuntos) {
@@ -35,10 +35,16 @@ export function formatearRUN(rutNum: number, dv: string, conPuntos = true): stri
   return `${partes.join('.')}-${dv}`
 }
 
-/** Valida si una cadena de RUN chileno es sintáctica y matemáticamente válida. */
+/** Limpia cualquier cadena de RUN/RUT dejando únicamente dígitos y el DV (ej: "114528894" o "11452889K"). */
+export function limpiarRUT(rutCompleto: string): string {
+  if (!rutCompleto) return ''
+  return rutCompleto.replace(/[^0-9kK]/g, '').toUpperCase()
+}
+
+/** Valida si una cadena de RUN chileno es sintáctica y matemáticamente válida según Módulo 11. */
 export function validarRUT(rutCompleto: string): boolean {
   if (!rutCompleto) return false
-  const limpio = rutCompleto.replace(/[^0-9kK]/g, '').toUpperCase()
+  const limpio = limpiarRUT(rutCompleto)
   if (limpio.length < 2) return false
 
   const cuerpo = parseInt(limpio.slice(0, -1), 10)
@@ -53,6 +59,7 @@ export type TipoRangoEdadRUN = 'pediatrico' | 'joven' | 'adulto' | 'mayor'
 export interface IdentidadRUN {
   rutFormateado: string
   rutLimpio: string
+  rutSinPuntos: string
   numero: number
   dv: string
 }
@@ -91,9 +98,28 @@ export function generarRUNAleatorio(tipo: TipoRangoEdadRUN = 'adulto'): Identida
   const dv = calcularDV(numero)
   return {
     rutFormateado: formatearRUN(numero, dv, true),
-    rutLimpio: `${numero}-${dv}`,
+    rutLimpio: `${numero}${dv}`,
+    rutSinPuntos: `${numero}-${dv}`,
     numero,
     dv,
   }
 }
 
+/**
+ * Genera un Identificador Provisorio de Salud (IPA / IPE) según normativa técnica Fonasa / MINSAL (Circular A15 N° 4).
+ * Usado en la red asistencial para personas migrantes en regularización o neonatos sin RUN definitivo.
+ */
+export function generarIdentificadorProvisorio(tipo: 'IPA' | 'IPE' = 'IPA'): IdentidadRUN {
+  const min = 100_000_000
+  const max = 109_999_999
+  const numero = Math.floor(Math.random() * (max - min + 1)) + min
+  const dv = calcularDV(numero)
+
+  return {
+    rutFormateado: `${tipo}-${formatearRUN(numero, dv, true)}`,
+    rutLimpio: `${tipo}${numero}${dv}`,
+    rutSinPuntos: `${tipo}-${numero}-${dv}`,
+    numero,
+    dv,
+  }
+}

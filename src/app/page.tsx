@@ -6,6 +6,7 @@ import { FormularioParametros } from '@/components/FormularioParametros'
 import { VisorCasoClinico } from '@/components/VisorCasoClinico'
 import { BotonInyectarIntegra } from '@/components/BotonInyectarIntegra'
 import { ExportadorArchivos } from '@/components/ExportadorArchivos'
+import { ModalApiDocs } from '@/components/ModalApiDocs'
 import { IconoRefrescar } from '@/components/Iconos'
 import { generarCasoClinico, generarLoteCasosClinicos } from '@/core/clinical/generador'
 import type { CasoClinicoChileno, ParametrosGeneracion } from '@/core/clinical/tipos'
@@ -17,6 +18,7 @@ export default function HomePage() {
   })
   const [edadSlider, setEdadSlider] = useState<number>(64)
   const [loteCantidad, setLoteCantidad] = useState<number>(10)
+  const [modalDocsAbierto, setModalDocsAbierto] = useState(false)
 
   const [casos, setCasos] = useState<CasoClinicoChileno[]>([])
   const [casoSeleccionadoIdx, setCasoSeleccionadoIdx] = useState(0)
@@ -60,7 +62,10 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-neutral-950 py-8 px-4 sm:px-6 lg:px-8 text-white">
       <div className="max-w-4xl mx-auto">
-        <HeaderChileGen />
+        <HeaderChileGen onAbrirDocs={() => setModalDocsAbierto(true)} />
+
+        {/* Modal de Documentación Técnica & API */}
+        <ModalApiDocs abierto={modalDocsAbierto} onCerrar={() => setModalDocsAbierto(false)} />
 
         {/* Atajos de Arquetipos Clínicos */}
         <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-1 text-xs font-sans">
@@ -160,17 +165,7 @@ export default function HomePage() {
         {/* Barra de Acciones: Inyectar a GESCA Integra & Exportar */}
         {casoActivo && (
           <div className="space-y-4">
-            <div className="p-4 rounded-lg bg-neutral-900 border border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                <h3 className="text-sm font-semibold text-white font-sans">
-                  Integración Directa con GESCA Integra (:8080)
-                </h3>
-                <p className="text-xs text-neutral-400 font-sans mt-0.5">
-                  Envía este caso clínico sintético a la cola de espera de camas del backend de GESCA Integra.
-                </p>
-              </div>
-              <BotonInyectarIntegra caso={casoActivo} />
-            </div>
+            <BotonInyectarIntegra caso={casoActivo} />
 
             {/* Exportador JSON / CSV / HL7 FHIR */}
             <ExportadorArchivos

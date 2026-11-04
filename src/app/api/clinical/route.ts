@@ -3,14 +3,29 @@ import { generarLoteCasosClinicos, ARQUETIPOS_CLINICOS } from '@/core/clinical/g
 import { generarBundleFHIR } from '@/core/clinical/fhir'
 import type { CasoClinicoChileno } from '@/core/clinical/tipos'
 
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Idempotency-Key, X-Idempotency-Key',
+    },
+  })
+}
+
 function convertirACSV(casos: CasoClinicoChileno[]): string {
   const encabezados = [
     'ID',
     'RUN',
+    'RUNLimpio',
+    'TipoIdentificador',
     'NombreCompleto',
+    'NombreSocial',
     'Sexo',
     'Edad',
     'Prevision',
+    'BeneficiarioPRAIS',
     'Comuna',
     'Telefono',
     'Arquetipo',
@@ -19,6 +34,13 @@ function convertirACSV(casos: CasoClinicoChileno[]): string {
     'Triage',
     'NivelCuidado',
     'CUDYR',
+    'PresionArterial',
+    'PAM',
+    'FrecuenciaCardiaca',
+    'FrecuenciaRespiratoria',
+    'SatO2',
+    'Glasgow',
+    'DolorEVA',
     'Aislamiento',
     'Sociosanitario',
     'LeyUrgencia',
@@ -27,10 +49,14 @@ function convertirACSV(casos: CasoClinicoChileno[]): string {
   const filas = casos.map((c) => [
     `"${c.id}"`,
     `"${c.run}"`,
+    `"${c.runLimpio}"`,
+    `"${c.tipoIdentificador}"`,
     `"${c.nombreCompleto}"`,
+    `"${c.nombreSocial || ''}"`,
     `"${c.sexo}"`,
     c.edad,
     `"${c.prevision}"`,
+    c.esBeneficiarioPrais ? 'SI' : 'NO',
     `"${c.comuna}"`,
     `"${c.telefono}"`,
     `"${c.arquetipoId}"`,
@@ -39,6 +65,13 @@ function convertirACSV(casos: CasoClinicoChileno[]): string {
     `"${c.triage}"`,
     `"${c.nivelCuidado}"`,
     `"${c.cudyr}"`,
+    `"${c.signosVitales?.presionArterialSistolica ?? ''}/${c.signosVitales?.presionArterialDiastolica ?? ''}"`,
+    c.signosVitales?.presionArterialMedia ?? '',
+    c.signosVitales?.frecuenciaCardiaca ?? '',
+    c.signosVitales?.frecuenciaRespiratoria ?? '',
+    c.signosVitales?.saturacionOxigeno ?? '',
+    c.signosVitales?.escalaGlasgow ?? '',
+    c.signosVitales?.escalaDolorEva ?? '',
     `"${c.aislamiento.patogeno || 'No'}"`,
     c.esSociosanitario ? 'SI' : 'NO',
     c.esLeyUrgencia19650 ? 'SI' : 'NO',
@@ -113,6 +146,8 @@ export async function POST(request: Request) {
       edadMin: body.edadMin,
       edadMax: body.edadMax,
       prevision: body.prevision,
+      tipoIdentificador: body.tipoIdentificador,
+      esBeneficiarioPrais: body.esBeneficiarioPrais,
       incluirDossierRed: body.incluirDossierRed ?? true,
     })
 
@@ -128,4 +163,3 @@ export async function POST(request: Request) {
     )
   }
 }
-

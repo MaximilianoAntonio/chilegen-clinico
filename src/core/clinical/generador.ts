@@ -1,17 +1,18 @@
-import type { CasoClinicoChileno, ParametrosGeneracion } from './tipos'
+import type { CasoClinicoChileno, ParametrosGeneracion, TipoIdentificadorSalud } from './tipos'
 import { obtenerArquetipo, ARQUETIPOS_CLINICOS } from './arquetipos'
-import { generarRUNAleatorio } from '../identity/rut'
+import { generarRUNAleatorio, generarIdentificadorProvisorio } from '../identity/rut'
 import { generarNombreChileno } from '../identity/nombres'
 import { generarDireccionChilena } from '../identity/direcciones'
-import { generarPrevisionChilena } from '../identity/prevision'
+import { generarPrevisionChilena, determinarBeneficiarioPRAIS } from '../identity/prevision'
 import { calcularCUDYR } from './cudyr'
 import { obtenerAlertaIAAS } from './iaas'
 import { generarDossierGESCAS } from './gescas'
+import { generarFisiopatologia } from './fisiopatologia'
 
 const GRUPOS_SANGUINEOS = ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-'] as const
 
 /**
- * Genera un caso clínico sintético chileno completo y coherente.
+ * Genera un caso clínico sintético chileno completo, fidedigno y coherente con estándares MINSAL.
  */
 export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClinicoChileno {
   // 1. Selección y resolución del arquetipo asistencial
@@ -30,15 +31,34 @@ export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClini
     ? 62
     : Math.floor(Math.random() * (edadMax - edadMin + 1)) + edadMin
 
-  // 4. Identidad ChileGen con algoritmo Módulo 11 oficial
-  const identidadRUN = generarRUNAleatorio(arquetipo.tipoRangoRUN)
+  // 4. Identidad ChileGen con algoritmo Módulo 11 oficial o identificador provisorio IPA/IPE
+  let tipoIdentificador: TipoIdentificadorSalud = params.tipoIdentificador || 'RUN'
+  if (!params.tipoIdentificador && !esCanonicoHugo && Math.random() < 0.04) {
+    tipoIdentificador = arquetipo.tipoRangoRUN === 'pediatrico' ? 'IPE' : 'IPA'
+  }
+
+  const identidadRUN = tipoIdentificador === 'RUN'
+    ? generarRUNAleatorio(arquetipo.tipoRangoRUN)
+    : generarIdentificadorProvisorio(tipoIdentificador === 'IPE' ? 'IPE' : 'IPA')
+
   const identidadNombre = generarNombreChileno(sexo)
   const direccion = generarDireccionChilena(params.comuna)
   const esVulnerable = arquetipo.esSociosanitario || edad > 75
   const prevision = esCanonicoHugo ? 'Fonasa B' : generarPrevisionChilena(params.prevision, esVulnerable)
+  const esBeneficiarioPrais = esCanonicoHugo
+    ? false
+    : (params.esBeneficiarioPrais ?? determinarBeneficiarioPRAIS(edad, arquetipo.esSociosanitario))
+
+  // Nombre Social facultativo según Ley 21.120 de Identidad de Género (~2.5% de la población simulada)
+  let nombreSocial: string | undefined = undefined
+  if (!esCanonicoHugo && Math.random() < 0.025) {
+    const nombreAlt = generarNombreChileno(sexo === 'M' ? 'F' : 'M')
+    nombreSocial = `${nombreAlt.primerNombre} ${identidadNombre.apellidoPaterno}`
+  }
 
   const runFinal = esCanonicoHugo ? '11.452.889-4' : identidadRUN.rutFormateado
   const runLimpioFinal = esCanonicoHugo ? '114528894' : identidadRUN.rutLimpio
+  const runSinPuntosFinal = esCanonicoHugo ? '11452889-4' : identidadRUN.rutSinPuntos
   const nombreFinal = esCanonicoHugo ? 'Hugo Estay Poblete' : identidadNombre.nombreCompleto
   const primerNombreFinal = esCanonicoHugo ? 'Hugo' : identidadNombre.primerNombre
   const apellidoPaternoFinal = esCanonicoHugo ? 'Estay' : identidadNombre.apellidoPaterno
@@ -57,23 +77,26 @@ export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClini
   // 7. Alertas microbiológicas e IAAS
   const alertaIAAS = obtenerAlertaIAAS(arquetipo.patogenoIaas)
 
-  // 8. Dossier de traslado de red (Portal Mi SSVQ / GESCAS) si aplica
+  // 8. Signos Vitales y Fisiopatología Adaptada
+  const { signosVitales, farmacosActivos } = generarFisiopatologia(arquetipo.id, edad, esCanonicoHugo)
+
+  // 9. Dossier de traslado de red (Portal Mi SSVQ / GESCAS) si aplica
   const incluirDossier = params.incluirDossierRed ?? arquetipo.requiereTrasladoRed
   const trasladoRed = incluirDossier
     ? generarDossierGESCAS(
-        {
-          nombreCompleto: nombreFinal,
-          primerNombre: primerNombreFinal,
-          apellidoPaterno: apellidoPaternoFinal,
-          sexo,
-          edad,
-          run: runFinal,
-        },
-        arquetipo,
-        evaluacionCUDYR.categoria,
-        arquetipo.patogenoIaas,
-        esCanonicoHugo,
-      )
+      {
+        nombreCompleto: nombreFinal,
+        primerNombre: primerNombreFinal,
+        apellidoPaterno: apellidoPaternoFinal,
+        sexo,
+        edad,
+        run: runFinal,
+      },
+      arquetipo,
+      evaluacionCUDYR.categoria,
+      arquetipo.patogenoIaas,
+      esCanonicoHugo,
+    )
     : undefined
 
   const grupoSanguineo = GRUPOS_SANGUINEOS[Math.floor(Math.random() * GRUPOS_SANGUINEOS.length)]
@@ -81,12 +104,15 @@ export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClini
 
   return {
     id: casoId,
+    tipoIdentificador,
     run: runFinal,
     runLimpio: runLimpioFinal,
+    runSinPuntos: runSinPuntosFinal,
     nombreCompleto: nombreFinal,
     primerNombre: primerNombreFinal,
     apellidoPaterno: apellidoPaternoFinal,
     apellidoMaterno: apellidoMaternoFinal,
+    nombreSocial,
     sexo,
     edad,
     fechaNacimiento,
@@ -95,6 +121,7 @@ export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClini
     comuna: direccion.comuna,
     region: direccion.region,
     prevision,
+    esBeneficiarioPrais,
     grupoSanguineo,
     arquetipoId: arquetipo.id,
     arquetipoNombre: arquetipo.nombre,
@@ -108,6 +135,8 @@ export function generarCasoClinico(params: ParametrosGeneracion = {}): CasoClini
     esLeyUrgencia19650: arquetipo.esLeyUrgencia,
     esGesaUge: arquetipo.esGes,
     esSociosanitario: arquetipo.esSociosanitario,
+    signosVitales,
+    farmacosActivos,
     cudyr: evaluacionCUDYR.categoria,
     puntajeDependencia: evaluacionCUDYR.puntosDependencia,
     puntajeRiesgo: evaluacionCUDYR.puntosRiesgo,

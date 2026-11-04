@@ -46,3 +46,17 @@ export function generarPrevisionChilena(preferencia?: 'fonasa' | 'isapre' | 'tod
   }
 }
 
+/**
+ * Determina si el paciente es beneficiario de la Ley 19.992 / 19.123 (PRAIS - Programa de Reparación y Atención Integral de Salud).
+ * Confiere gratuidad total en prestaciones ambulatorias y hospitalarias en toda la red pública nacional.
+ */
+export function determinarBeneficiarioPRAIS(edad: number, esSociosanitario = false): boolean {
+  // Adultos mayores y casos sociosanitarios tienen mayor prevalencia histórica
+  if (esSociosanitario && edad >= 60) {
+    return Math.random() < 0.22
+  }
+  if (edad >= 55) {
+    return Math.random() < 0.06
+  }
+  return Math.random() < 0.02
+}

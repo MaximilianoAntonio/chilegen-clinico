@@ -1,6 +1,48 @@
 import { NextResponse } from 'next/server'
 import type { CasoClinicoChileno } from '@/core/clinical/tipos'
 
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Idempotency-Key, X-Idempotency-Key',
+    },
+  })
+}
+
+/**
+ * Health check para comprobar conectividad con el backend de GESCA Integra.
+ */
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const targetUrl = searchParams.get('targetUrl') || 'http://localhost:8080'
+
+  try {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 2000)
+
+    const res = await fetch(`${targetUrl}/api/v1/censo`, {
+      method: 'GET',
+      signal: controller.signal,
+    })
+    clearTimeout(timeoutId)
+
+    return NextResponse.json({
+      online: res.ok || res.status < 500,
+      status: res.status,
+      targetUrl,
+    })
+  } catch {
+    return NextResponse.json({
+      online: false,
+      status: 0,
+      targetUrl,
+    })
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json()
@@ -31,6 +73,7 @@ export async function POST(request: Request) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
         'X-Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify(payloadSolicitud),
@@ -66,6 +109,7 @@ export async function POST(request: Request) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Idempotency-Key': `RESCATE-${idempotencyKey}`,
           },
           body: JSON.stringify(payloadRescate),
         })
@@ -95,4 +139,3 @@ export async function POST(request: Request) {
     )
   }
 }
-

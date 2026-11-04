@@ -622,12 +622,12 @@ export function generarDossierGESCAS(
   const p: PacienteContextoDossier =
     typeof pacienteInput === 'string'
       ? {
-          nombreCompleto: pacienteInput,
-          primerNombre: pacienteInput.split(' ')[0],
-          sexo: 'M',
-          edad: 65,
-          run: '12.345.678-9',
-        }
+        nombreCompleto: pacienteInput,
+        primerNombre: pacienteInput.split(' ')[0],
+        sexo: 'M',
+        edad: 65,
+        run: '12.345.678-9',
+      }
       : pacienteInput
 
   const nombreCompleto = p.nombreCompleto
@@ -760,8 +760,8 @@ export function generarDossierGESCAS(
   const estado = comentarios.some((c) => c.tipo === 'aceptacion')
     ? 'aceptada'
     : comentarios.some((c) => c.tipo === 'resolicitud')
-    ? 'resolicitada'
-    : elegirAleatorio(estadosPosibles)
+      ? 'resolicitada'
+      : elegirAleatorio(estadosPosibles)
 
   return {
     numeroSolicitud: `#${folio}`,
