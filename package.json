@@ -1,9 +1,26 @@
 {
   "name": "chilegen-clinico",
   "version": "1.0.0",
-  "description": "Generador de Casos Clínicos Sintéticos para el Sistema de Salud Chileno (Fork Clínico de ChileGen)",
-  "author": "Equipo GESCA / ChileGen Comunitario",
+  "description": "Generador de Casos Clínicos Sintéticos y Validador Dual HL7 (FHIR R4 CL-Core y HL7 v2.5.1) para Salud Digital en Chile",
+  "author": "Maximiliano Antonio Gaete Pizarro (Escuela de Ingeniería Civil Biomédica, Universidad de Valparaíso)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MaximilianoAntonio/chilegen-clinico.git"
+  },
+  "keywords": [
+    "hl7",
+    "fhir",
+    "cl-core",
+    "hl7-v2",
+    "chile",
+    "synthetic-data",
+    "minsal",
+    "salud-digital",
+    "cudyr",
+    "cie10",
+    "modulo-11"
+  ],
   "main": "./src/core/index.ts",
   "types": "./src/core/index.ts",
   "bin": {

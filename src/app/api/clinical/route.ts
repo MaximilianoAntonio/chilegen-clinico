@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { generarLoteCasosClinicos, ARQUETIPOS_CLINICOS } from '@/core/clinical/generador'
 import { generarBundleFHIR } from '@/core/clinical/fhir'
+import { generarMensajeHL7v2 } from '@/core/clinical/hl7v2'
 import type { CasoClinicoChileno } from '@/core/clinical/tipos'
 
 export async function OPTIONS() {
@@ -122,6 +123,17 @@ export async function GET(request: Request) {
       headers: {
         'Content-Type': 'application/fhir+json; charset=utf-8',
         'Content-Disposition': `attachment; filename="casos_fhir_minsal_${Date.now()}.json"`,
+      },
+    })
+  }
+
+  if (format === 'hl7v2' || format === 'hl7') {
+    const mensajesHl7 = casos.map((c) => generarMensajeHL7v2(c, 'A01')).join('\r\n\r\n')
+    return new NextResponse(mensajesHl7, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Disposition': `attachment; filename="mensajes_hl7v2_${Date.now()}.hl7"`,
       },
     })
   }

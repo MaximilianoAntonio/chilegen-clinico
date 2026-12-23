@@ -5,6 +5,7 @@ import { HeaderChileGen } from '@/components/HeaderChileGen'
 import { FormularioParametros } from '@/components/FormularioParametros'
 import { VisorCasoClinico } from '@/components/VisorCasoClinico'
 import { BotonInyectarIntegra } from '@/components/BotonInyectarIntegra'
+import { ValidadorHl7Visual } from '@/components/ValidadorHl7Visual'
 import { ExportadorArchivos } from '@/components/ExportadorArchivos'
 import { ModalApiDocs } from '@/components/ModalApiDocs'
 import { IconoRefrescar } from '@/components/Iconos'
@@ -99,11 +100,10 @@ export default function HomePage() {
                     edadMax: item.edad,
                   })
                 }}
-                className={`py-1.5 px-3 rounded-lg border transition-all whitespace-nowrap font-medium ${
-                  activo
+                className={`py-1.5 px-3 rounded-lg border transition-all whitespace-nowrap font-medium ${activo
                     ? 'bg-neutral-800 border-neutral-700 text-white'
                     : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-neutral-300'
-                }`}
+                  }`}
               >
                 {item.label}
               </button>
@@ -143,11 +143,10 @@ export default function HomePage() {
                 key={c.id}
                 type="button"
                 onClick={() => setCasoSeleccionadoIdx(idx)}
-                className={`py-1.5 px-3 rounded-lg border transition-all ${
-                  idx === casoSeleccionadoIdx
+                className={`py-1.5 px-3 rounded-lg border transition-all ${idx === casoSeleccionadoIdx
                     ? 'bg-neutral-800 border-neutral-700 text-white font-bold'
                     : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-neutral-300'
-                }`}
+                  }`}
               >
                 {c.run} · {c.primerNombre} ({c.arquetipoNombre.split(' ')[0]})
               </button>
@@ -162,10 +161,14 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Barra de Acciones: Inyectar a GESCA Integra & Exportar */}
+        {/* Barra de Acciones Principales */}
         {casoActivo && (
-          <div className="space-y-4">
+          <div className="space-y-6">
+            {/* Inyección Directa con GESCA Integra */}
             <BotonInyectarIntegra caso={casoActivo} />
+
+            {/* Validador HL7 Visual e Interoperabilidad en Vivo */}
+            <ValidadorHl7Visual casoActivo={casoActivo} />
 
             {/* Exportador JSON / CSV / HL7 FHIR */}
             <ExportadorArchivos

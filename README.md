@@ -1,55 +1,52 @@
-# ChileGen Clínico
+# ChileGen Clínico: Generador de Casos Clínicos Sintéticos y Suite de Validación HL7
 
-> **Fork Clínico de ChileGen (`0xSS3K/Chile-gen-app`)** para la generación de casos clínicos sintéticos de alta fidelidad, identidades con validación Módulo 11 (RUN chileno e identificadores provisorios IPA/IPE), codificación MINSAL (CIE-10, CUDYR, IAAS, Ley 19.650, GES/AUGE, PRAIS), signos vitales cuantitativos (LOINC), fármacos activos y expedientes de traslado de red (Portal Mi SSVQ / GESCAS / UGCC).
+> **100 % Datos Sintéticos (0 % PHI real):** Generador abierto de casos clínicos sintéticos y validador dual **HL7 FHIR R4 (Guía Core Chilena CL-Core MINSAL)** y **HL7 v2.5.1 (ADT^A01 / ADT^A08)** con verificación matemática **Módulo 11** (RUN chileno e identificadores provisorios IPA/IPE), codificación pública MINSAL (`CIE-10`, `CUDYR`, `IAAS`, Ley N° 19.650, GES/AUGE, PRAIS, Ley N° 21.120 de nombre social) y paneles vitales `LOINC`. Calibrado exclusivamente con reglas y catálogos normativos públicos de Chile, sin utilizar microdatos hospitalarios reales.
 
-Diseñado específicamente para desarrolladores, investigadores de salud digital y equipos de QA que necesitan **validar plataformas hospitalarias, sistemas de gestión de camas (como GESCA Integra), HIS/EHR y portales de red asistencial** con datos sintéticos médica y demográficamente coherentes.
+Diseñado como herramienta abierta bajo **Licencia MIT** para desarrolladores, estudiantes de ingeniería biomédica, investigadores de salud digital, comités de interoperabilidad y equipos de QA que necesiten **probar y validar sistemas clínicos, gestores de camas, HIS/EHR y portales asistenciales en Chile** sin exponer datos reales de pacientes (Ley N° 21.719).
 
 ---
 
-## Características Principales
+## Capacidades Principales
 
-1. **Identidad Chilena con Módulo 11 Real e Identificadores Provisorios**:
-   - Generación de RUNs con dígito verificador matemáticamente exacto.
-   - Identificadores Provisorios de Salud (**IPA** e **IPE**) según Circular A15 N° 4 MINSAL / Fonasa para población migrante o neonatos.
-   - Soporte de Nombre Social conforme a **Ley 21.120** de Identidad de Género / Circular 21 MINSAL.
-   - Cobertura de Gratuidad Universal por Programa **PRAIS** (Ley 19.992 / 19.123).
-   - Nombres, apellidos y comunas de referencia nacional (énfasis en Región de Valparaíso / Red SSVQ-P y Región Metropolitana).
+```mermaid
+flowchart LR
+    A["Entrada: Caso Clínico / Archivo / Mensaje"] --> B["Motor de Validación HL7 Dual"]
+    B --> C["Validador Sintáctico & Módulo 11"]
+    B --> D["Validador Perfiles MINSAL CL-Core"]
+    B --> E["Validador HL7 v2.5.1 ER7"]
+    C & D & E --> F["Dictamen de Conformidad en Tiempo Real"]
+    F --> G["Inyección Verificada a Red Asistencial (HPMM / Integra / UGCC)"]
+```
 
-2. **Motor Fisiopatológico y Signos Vitales Cuantitativos**:
-   - Signos vitales ajustados dinámicamente a la patología:
-     - Presión Arterial Sistólica / Diastólica y cálculo matemático estricto de **PAM** (`(2*PAD + PAS)/3`).
-     - Frecuencia Cardíaca (FC) y Frecuencia Respiratoria (FR).
-     - Saturación de Oxígeno (SpO2) y Fracción Inspirada de Oxígeno (FiO2).
-     - Temperatura corporal axilar.
-     - Escala de Coma de Glasgow (GCS) y Escala Visual Análoga del Dolor (EVA).
-     - Soporte ventilatorio (Espontáneo vs Ventilación Mecánica Invasiva VMI).
-   - Terapia farmacológica en curso: dosificación, vías (EV, BIC, VO, SC) e indicaciones clínicas protocolizadas.
+### 1. Suite Dual de Validación HL7
+- **HL7 FHIR R4 (Guía Core Chilena CL-Core MINSAL)**:
+  - `Patient (CorePacienteCl)`: validación de RUN/IPA/IPE con Módulo 11 estricto, extensiones `PrevisionSalud`, `SegundoApellido`, `NombreSocial` (Ley 21.120) y `BeneficiarioPrais`.
+  - `Encounter`: clase de atención y categorización de urgencia Manchester C1–C5 / ESI.
+  - `Condition`: diagnóstico principal con codificación oficial CIE-10.
+  - `Observation`: paneles LOINC de signos vitales (PA media/sistólica/diastólica, FC, FR, SpO2, temperatura, Glasgow) y puntaje CUDYR.
+  - `ServiceRequest`: solicitud formal de traslado de red interhospitalaria.
+- **HL7 v2.5.1 (Mensajería ER7 Hospitalaria ADT^A01 / ADT^A08)**:
+  - Delimitadores canónicos `|^~\&|`, segmentos obligatorios `MSH`, `EVN`, `PID`, `PV1`, `DG1` y `OBX`.
+  - Validación del identificador `PID-3` contra el algoritmo Módulo 11.
+  - Estructuración de datos asistenciales para integración con HIS, LIS y sistemas de camas.
 
-3. **11 Arquetipos Asistenciales Representativos de la Red**:
-   - **UPC / Crítico Shock**: Shock séptico de foco pulmonar (A41.9, C1 / ESI-1, CUDYR A1, DVA en BIC, VMI).
-   - **Cardiovascular Agudo**: Infarto agudo de miocardio transmural (I21.0, C2 / ESI-2, CUDYR A2, GES/AUGE, ICP primaria Fricke).
-   - **Adulto Quirúrgico**: Apendicitis aguda con peritonitis (K35.8, C2, CUDYR B1, profilaxis antibiótica).
-   - **Medicina Infecciosa**: Neumonía multilobar comunitaria con aislamiento por SAMR (J18.9, C3, CUDYR B2, Vancomicina).
-   - **Pediátrico Respiratorio**: Bronquiolitis aguda por VRS en lactantes (J21.0, C2, CNAF, Aislamiento VRS).
-   - **Gineco-Obstetricia**: Preeclampsia severa / crisis hipertensiva gestante (O14.1, C2, CUDYR A2, Sulfato de Magnesio).
-   - **Traumatología Urgencia**: Fractura expuesta reducida con tutor externo (S82.8, C2, CUDYR B2).
-   - **Cuidados Paliativos**: Alivio del dolor oncológico avanzado en HGPT Limache (C16.9, C3, CUDYR A2, infusión continua de morfina).
-   - **Geriátrico Sociosanitario (Caso Canónico Hugo Estay #15721)**: PNA bilateral por KPC NDM tratada (N10, CUDYR B1, Aislamiento de contacto).
-   - **Rescate UGCC Ley 19.650**: ACV isquémico agudo con rescate extra-red privada a prestador público.
+### 2. Validador Visual Ligero en el Navegador
+- Editor monoespaciado en tiempo real con selector de estándar (`FHIR R4` vs `HL7 v2.5.1`).
+- Acciones rápidas: *Cargar Caso Clínico Actual*, *Cargar Ejemplo Conforme*, *Cargar Caso con Error (Test Módulo 11)* y *Limpiar*.
+- Diagnóstico instantáneo con badges de estado (Válido / Advertencias / Errores), conteo de reglas analizadas y desglose detallado de hallazgos con número de línea.
 
-4. **Interoperabilidad HL7 FHIR R4 (Guía Core Chilena CL-Core)**:
-   - Bundle de colección con perfiles:
-     - `Patient (CL-Core)`: RUN/IPA, extensiones SegundoApellido, PrevisionSalud, NombreSocial, BeneficiarioPrais.
-     - `Encounter (CL-Core)`: Prioridad Manchester / ESI y clase de encuentro (urgencia vs hospitalización).
-     - `Condition`: Diagnóstico principal con codificación ICD-10 MINSAL.
-     - `Observation`: Signos vitales con terminología LOINC oficial (PA `85354-9`, FC `8867-4`, FR `9279-1`, SpO2 `2708-6`, Temp `8310-5`, Glasgow `9269-2`) y evaluación CUDYR.
-     - `ServiceRequest`: Expediente formal de traslado interhospitalario con motivos y bitácora clínica.
-
-5. **Distribución Tri-Modal (Web App, API REST y CLI de Consola)**:
-   - **Web App**: Interfaz Next.js en puerto `:3001` con diseño dark minimalista, monitor de conectividad con GESCA Integra (:8080) y exportación fidedigna de datos en memoria.
-   - **API REST**: Endpoints `/api/clinical` y `/api/inject` con soporte CORS universal y preflight `OPTIONS`.
-   - **CLI de Consola**: Comando ejecutable (`npx chilegen-clinico` o `npm run cli`) para pipelines de datos, scripts y terminal interactiva.
-   - **Librería TypeScript**: Exportaciones modulares directas desde `@/core`.
+### 3. Motor Demográfico y Fisiopatológico Clínico
+- 11 arquetipos clínicos con coherencia médica y hemodinámica:
+  - Shock Séptico (C1, VMI, DVA en BIC).
+  - Infarto Agudo de Miocardio (C2, ICP primaria).
+  - Apendicitis Aguda con Peritonitis (C2, profilaxis quirúrgica).
+  - Neumonía SAMR con aislamiento de contacto (C3).
+  - Bronquiolitis por VRS Pediátrico (C2, CNAF).
+  - Preeclampsia severa / Crisis hipertensiva gestante (C2).
+  - Fractura expuesta con tutor externo (C2).
+  - Cuidados Paliativos Oncológicos (C3, BIC morfina).
+  - Caso Canónico Hugo Estay (#15721, PNA por KPC NDM).
+  - Rescate UGCC Ley 19.650 (ACV agudo).
 
 ---
 
@@ -59,8 +56,12 @@ Diseñado específicamente para desarrolladores, investigadores de salud digital
 - Node.js 18+ (recomendado Node 20+)
 - npm o pnpm
 
-### 1. Interfaz Web (Playground)
+### 1. Clonar y Ejecutar la Plataforma Web
 ```bash
+# Clonar el repositorio
+git clone https://github.com/MaximilianoAntonio/chilegen-clinico.git
+cd chilegen-clinico
+
 # Instalar dependencias
 npm install
 
@@ -71,70 +72,113 @@ npm run dev
 http://localhost:3001
 ```
 
-### 2. Uso mediante CLI de Terminal
-```bash
-# Ver ayuda y parámetros
-npm run cli -- --help
-
-# Generar 1 caso crítico de shock séptico en formato JSON
-npm run cli -- -a critico-shock
-
-# Generar lote de 20 casos en CSV guardados en disco
-npm run cli -- -n 20 -f csv -o ./pacientes_urgencia.csv
-
-# Generar un caso pediátrico y exportarlo en HL7 FHIR R4 Bundle
-npm run cli -- -a pediatrico-respiratorio -f fhir
-
-# Inyectar paciente directamente en la lista de espera de GESCA Integra
-npm run cli -- -a critico-iam --inject http://localhost:8080
-```
+La plataforma presenta en una única pantalla minimalista:
+1. **Generador Clínico**: síntesis de casos con arquetipos, controles de edad y previsión.
+2. **Visor Clínico Integral**: parámetros vitales, fármacos, CUDYR y traslado de red.
+3. **Inyección Asistencial Directa**: envío verificado a GESCA Integra (:8080).
+4. **Validador HL7 en Vivo**: estudio de validación de conformidad y comprobación Módulo 11.
+5. **Exportador Multiformato**: descarga en JSON, CSV y FHIR Bundle.
 
 ---
 
-## Uso de la API REST
+## API REST & Interoperabilidad
 
-### 1. Obtener 1 caso clínico aleatorio (JSON)
+La especificación formal de la API se encuentra disponible en formato OpenAPI 3.0 en:
+[`docs/openapi-chilegen.yaml`](./docs/openapi-chilegen.yaml).
+
+### 1. Validar Mensajes HL7 (`POST /api/validate`)
+Permite a cualquier sistema externo someter sus cargas HL7 a validación:
+
 ```bash
+# Validar un mensaje HL7 v2
+curl -X POST http://localhost:3001/api/validate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mensaje": "MSH|^~\\&|CHILEGEN|SSVQ|INTEGRA|HPMM|20261104120000||ADT^A01^ADT_A01|MSG-01|P|2.5.1\\r\\nPID|1||14285714-3^^^MINSAL^RUT||GONZALEZ^JUAN||19800512|M\\r\\nPV1|1|I|URGENCIA",
+    "formato": "hl7-v2"
+  }'
+```
+
+**Respuesta HTTP 200 (Válido):**
+```json
+{
+  "success": true,
+  "valido": true,
+  "diagnostico": {
+    "valido": true,
+    "formato": "hl7-v2",
+    "resumen": "Mensaje HL7 v2 totalmente comprobado. Sintaxis canónica correcta e identidad 14285714-3 validada.",
+    "errores": [],
+    "detalles": {
+      "identidadVerificada": true,
+      "runDetectado": "14285714-3",
+      "normativasCumplidas": [
+        "HL7 v2.5.1",
+        "Identidad Chilena RUN (Módulo 11 Registro Civil)"
+      ],
+      "conteoReglasVerificadas": 9
+    }
+  }
+}
+```
+
+### 2. Generar Casos Sintéticos (`GET /api/clinical`)
+```bash
+# 1 caso aleatorio en JSON
 curl -s http://localhost:3001/api/clinical
+
+# 1 caso crítico en HL7 FHIR R4 Bundle
+curl -s "http://localhost:3001/api/clinical?archetype=critico-shock&format=fhir"
+
+# 1 caso en HL7 v2.5.1 ER7
+curl -s "http://localhost:3001/api/clinical?archetype=critico-iam&format=hl7v2"
+
+# 10 casos en CSV para hojas de cálculo
+curl -s "http://localhost:3001/api/clinical?qty=10&format=csv" -o casos.csv
 ```
 
-### 2. Obtener 3 casos pediátricos respiratorios en HL7 FHIR R4
+### 3. Inyectar Paciente a Sistema Asistencial (`POST /api/inject`)
+Transmite el caso al sistema de admisión y censo hospitalario:
 ```bash
-curl -s "http://localhost:3001/api/clinical?qty=3&archetype=pediatrico-respiratorio&format=fhir"
-```
-
-### 3. Exportar un lote de 10 pacientes en CSV
-```bash
-curl -s "http://localhost:3001/api/clinical?qty=10&format=csv" -o pacientes.csv
+curl -X POST http://localhost:3001/api/inject \
+  -H "Content-Type: application/json" \
+  -d '{
+    "caso": { ... },
+    "targetUrl": "http://localhost:8080"
+  }'
 ```
 
 ---
 
-## Integración con GESCA Integra (`simular_recepcion.ps1`)
+## Uso de la CLI de Consola
 
-En el repositorio hermano `integra`, el script `simular_recepcion.ps1` detecta automáticamente si ChileGen Clínico está corriendo en `http://localhost:3001`:
+```bash
+# Ayuda y opciones
+npx tsx bin/cli.ts --help
 
-```powershell
-# Ejecutar simulación de admisión consumiendo el motor clínico local
-.\scripts\simular_recepcion.ps1 -Modo individual
+# Generar 1 caso en HL7 FHIR R4
+npx tsx bin/cli.ts -a critico-shock -f fhir
 
-# Simular ráfaga de colisión o ciclo completo de camas
-.\scripts\simular_recepcion.ps1 -Modo rafaga
+# Exportar 20 casos en CSV a archivo local
+npx tsx bin/cli.ts -n 20 -f csv -o ./urgencias_ssvq.csv
+
+# Inyectar caso directamente a GESCA Integra (:8080)
+npx tsx bin/cli.ts -a critico-iam --inject http://localhost:8080
 ```
 
 ---
 
-## Ejecución de Pruebas Automatizadas
+## Pruebas Automatizadas
 
 ```bash
-# Correr suite de 13 pruebas unitarias (Módulo 11, CUDYR, Fisiopatología PAM, FHIR CL-Core, etc.)
+# Correr suite de 18 pruebas unitarias (Módulo 11, HL7 v2, FHIR CL-Core, Validador, etc.)
 npm test
 
-# Compilación de producción
+# Compilar para producción (Next.js)
 npm run build
 ```
 
 ---
 
 ## Licencia
-Licencia MIT. Diseñado para pruebas y desarrollo seguro con datos 100% sintéticos (conforme a Ley 21.719 de Protección de Datos Personales).
+[Licencia MIT](./LICENSE) (c) 2026 Maximiliano Antonio Gaete Pizarro. Herramienta abierta orientada a pruebas técnicas, docencia y validación de interoperabilidad clínica en Chile con datos 100 % sintéticos (0 % PHI real).

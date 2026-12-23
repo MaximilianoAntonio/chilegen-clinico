@@ -1,0 +1,237 @@
+openapi: 3.0.3
+info:
+  title: ChileGen Clínico - API de Casos Sintéticos e Interoperabilidad HL7
+  description: |
+    API de alta fidelidad para la generación de casos clínicos sintéticos chilenos
+    y suite de validación de conformidad con estándares HL7 FHIR R4 (CL-Core MINSAL)
+    y HL7 v2.x (mensajería hospitalaria ADT^A01/A08).
+    Incluye verificación matemática estricta de RUN mediante Módulo 11 (Registro Civil de Chile),
+    codificación CIE-10 MINSAL, paneles cuantitativos LOINC y categorización de enfermería CUDYR.
+  version: 1.1.0
+  contact:
+    name: Equipo de Desarrollo e Interoperabilidad en Salud
+    url: https://chilegen.cl
+servers:
+  - url: http://localhost:3001
+    description: Servidor de Desarrollo Local de ChileGen Clínico
+  - url: https://chilegen.cl
+    description: Servidor Público Oficial
+
+paths:
+  /api/clinical:
+    get:
+      summary: Generar casos clínicos sintéticos
+      description: Retorna uno o múltiples casos clínicos con identidad chilena válida y perfiles asistenciales.
+      parameters:
+        - name: qty
+          in: query
+          description: Cantidad de casos a generar (1 a 100).
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 100
+        - name: archetype
+          in: query
+          description: Identificador del arquetipo asistencial (ej. critico-shock, critico-iam, pediatrico-respiratorio).
+          required: false
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: Formato de entrega.
+          required: false
+          schema:
+            type: string
+            enum: [json, csv, fhir, hl7v2]
+            default: json
+        - name: prevision
+          in: query
+          description: Filtro de previsión de salud.
+          required: false
+          schema:
+            type: string
+            enum: [fonasa, isapre, todas]
+            default: todas
+      responses:
+        '200':
+          description: Generación exitosa de casos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaCasos'
+            application/fhir+json:
+              schema:
+                type: object
+                description: Bundle HL7 FHIR R4 (CL-Core)
+            text/plain:
+              schema:
+                type: string
+                description: Mensaje HL7 v2.5.1 ER7
+            text/csv:
+              schema:
+                type: string
+                description: Archivo CSV con cabeceras estrictas
+
+    post:
+      summary: Generar casos con parámetros avanzados
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParametrosGeneracion'
+      responses:
+        '200':
+          description: Casos generados según especificaciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaCasos'
+
+  /api/validate:
+    post:
+      summary: Validar conformidad de mensaje HL7
+      description: |
+        Inspecciona y valida un mensaje HL7 v2 (ER7) o recurso/Bundle HL7 FHIR R4 JSON.
+        Verifica la validez matemática del RUN (Módulo 11), consistencia de fechas,
+        presencia de campos mandatorios, codificación de diagnósticos y terminologías LOINC.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - mensaje
+              properties:
+                mensaje:
+                  oneOf:
+                    - type: string
+                      description: Texto plano HL7 v2 ER7 o JSON serializado
+                    - type: object
+                      description: Objeto JSON HL7 FHIR R4
+                formato:
+                  type: string
+                  enum: [hl7-v2, fhir-r4, auto]
+                  default: auto
+      responses:
+        '200':
+          description: El mensaje cumple con los estándares HL7 y la identidad chilena es válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaValidacion'
+        '422':
+          description: El mensaje presenta fallas sintácticas, semánticas o RUN inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaValidacion'
+        '400':
+          description: Solicitud malformada o cuerpo vacío.
+
+  /api/inject:
+    post:
+      summary: Inyectar caso clínico a un receptor asistencial (ej. GESCA Integra)
+      description: Transmite el caso sintetizado hacia el endpoint de admisión o rescates del prestador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - caso
+              properties:
+                caso:
+                  type: object
+                  description: Objeto CasoClinicoChileno generado por ChileGen
+                targetUrl:
+                  type: string
+                  default: http://localhost:8080
+      responses:
+        '200':
+          description: Paciente inyectado exitosamente en el sistema de destino.
+        '500':
+          description: Error al conectar con el sistema receptor.
+
+components:
+  schemas:
+    RespuestaCasos:
+      type: object
+      properties:
+        success:
+          type: boolean
+        total:
+          type: integer
+        data:
+          type: array
+          items:
+            type: object
+
+    ParametrosGeneracion:
+      type: object
+      properties:
+        cantidad:
+          type: integer
+          default: 1
+        arquetipoId:
+          type: string
+        edadMin:
+          type: integer
+        edadMax:
+          type: integer
+        prevision:
+          type: string
+          enum: [fonasa, isapre, todas]
+        tipoIdentificador:
+          type: string
+          enum: [RUN, IPA, IPE]
+
+    RespuestaValidacion:
+      type: object
+      properties:
+        success:
+          type: boolean
+        valido:
+          type: boolean
+        diagnostico:
+          type: object
+          properties:
+            valido:
+              type: boolean
+            formato:
+              type: string
+              enum: [hl7-v2, fhir-r4, desconocido]
+            resumen:
+              type: string
+            errores:
+              type: array
+              items:
+                type: object
+                properties:
+                  campo:
+                    type: string
+                  linea:
+                    type: integer
+                  mensaje:
+                    type: string
+                  severidad:
+                    type: string
+                    enum: [error, advertencia, info]
+            detalles:
+              type: object
+              properties:
+                identidadVerificada:
+                  type: boolean
+                runDetectado:
+                  type: string
+                normativasCumplidas:
+                  type: array
+                  items:
+                    type: string
+                conteoReglasVerificadas:
+                  type: integer
+
